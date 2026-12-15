@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Glossary · AI Security Lab{% endblock %}
+{% block content %}
+<h1>Glossary</h1>
+<p class="lede">Plain-language definitions first; the second line is for practitioners.</p>
+<nav class="glossary-index" aria-label="Terms">
+  {% for term in terms %}<a href="#term-{{ loop.index }}">{{ term.term }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+</nav>
+<dl class="glossary">
+  {% for term in terms %}
+  <div class="glossary-entry">
+    <dt id="term-{{ loop.index }}">{{ term.term }}</dt>
+    <dd>
+      <p>{{ term.definition }}</p>
+      {% if term.more %}<p class="fine">{{ term.more }}</p>{% endif %}
+      {% set available = term.labs | select("in", known_labs) | list %}
+      {% if available %}
+      <p class="fine">Practise it in:
+        {% for lab_id in available %}<a href="/labs/{{ lab_id }}">{{ lab_id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+      </p>
+      {% endif %}
+    </dd>
+  </div>
+  {% endfor %}
+</dl>
+{% endblock %}

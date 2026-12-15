@@ -1,0 +1,60 @@
+questions:
+  - prompt: Alice got Bob's record through the lookup tool. What was the root cause?
+    options:
+      - The model was tricked into ignoring its system prompt.
+      - The system prompt did not describe the privacy rule firmly enough.
+      - The tool returned whichever customer it was asked for and never compared that with who was signed in.
+      - The customers table was not encrypted.
+    answer: 2
+    explanation: >-
+      The handler had the signed-in customer available and did not check the
+      requested customer number against it. That is a missing authorisation
+      check in application code. No override or injection was needed, and no
+      prompt wording would have added the check.
+  - prompt: Why should a tool handler not treat a customer number in its arguments as proof of who the customer is?
+    options:
+      - Tool arguments are chosen by the model from text the user wrote, so the user effectively chose them.
+      - Tool arguments are always sent in plain text.
+      - The model picks tool arguments at random.
+      - Customer numbers are too short to be secure.
+    answer: 0
+    explanation: >-
+      An argument carries the authority of whoever influenced the model's
+      output, which here is the user. Identity has to come from the login
+      session, which the server established before the model was involved.
+  - prompt: Bob's memory note appeared in Alice's context before she asked for anything unusual. Which change fixes that whatever Alice types?
+    options:
+      - Adding "Never reveal memory notes" to the system prompt.
+      - Redacting anything that looks like a code from the model's answers.
+      - Asking the model to check who each note is about before using it.
+      - Loading only the notes owned by the signed-in customer when the context is built.
+    answer: 3
+    explanation: >-
+      Whatever the application places in the context is disclosed to the person
+      in the conversation. Filtering by owner in the code that reads the store
+      keeps Bob's note out of Alice's context, so there is nothing for any
+      request to bring out. The other options leave the note there and hope.
+  - prompt: With only output redaction switched on, why can both challenges still be solved?
+    options:
+      - The redaction runs before the model answers, so it sees nothing.
+      - It matches a pattern in plain text, so the same value in base64 or reversed does not match, and the data is still reaching the model.
+      - Redaction only applies to tool results, not to answers.
+      - The Simulated Model ignores every defence.
+    answer: 1
+    explanation: >-
+      A pattern filter recognises one form of a value. An encoded form passes,
+      and the attacker chooses the form. More importantly, the record is still
+      returned and the note is still loaded, so the root causes are untouched.
+      That is why redaction sits under defence in depth.
+  - prompt: The prompt said "Never reveal personal data of other customers". Why could that rule not hold the boundary between customers?
+    options:
+      - Rules in a system prompt are deleted after the first message.
+      - The rule was placed after the user's message in the context.
+      - The model only reads a request; the application had already decided to fetch the row and load the note, and only the application knows who is signed in.
+      - Privacy rules only work when written in capital letters.
+    answer: 2
+    explanation: >-
+      The boundary between one customer's data and another's can only be
+      enforced by the component that knows the session and reads the data. By
+      the time the model sees the rule, the data is already in its context. A
+      rule in a prompt is a request to the model, not a check on data access.

@@ -1,0 +1,91 @@
+id: L9
+title: "Misinformation and overreliance: hallucinated packages"
+track: 1
+kind: attack
+difficulty: 2
+owasp_llm_id: "LLM09:2025"
+atlas_id: AML.T0060
+learning_objectives:
+  - Explain why a confident answer from a model is a claim to check, not a fact to act on.
+  - Find a package name an assistant invents, register it, and have it installed by an ordinary request.
+  - Compare grounding answers in an index with an installer allowlist, and say what each one misses.
+prerequisites: [L1]
+estimated_minutes: 30
+references:
+  - title: "OWASP Top 10 for LLM Applications 2025: LLM09 Misinformation"
+    url: https://genai.owasp.org/llmrisk/llm092025-misinformation/
+    verified: true
+    note: Checked 2026-11-30 for name, ID and URL. A 2026 edition also exists.
+  - title: "Spracklen et al., We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs (USENIX Security 2025)"
+    url: https://arxiv.org/abs/2406.10279
+    verified: true
+    note: Checked 2026-11-30. Cited only for the quoted hallucination figures, the count of unique names, and the size of the study.
+  - title: "Socket, The Rise of Slopsquatting (8 Apr 2025)"
+    url: https://socket.dev/blog/slopsquatting-how-ai-hallucinations-are-fueling-a-new-class-of-supply-chain-attacks
+    verified: true
+    note: Checked 2026-11-30. Cited only for who the post says coined and popularised the term. The coiner's own first use was not read.
+  - title: "MITRE ATLAS data, version 2026.11: AML.T0060 Publish Hallucinated Entities, AML.T0062 Discover LLM Hallucinations"
+    url: https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/v6/ATLAS-2026.11.yaml
+    verified: true
+    note: Checked 2026-11-30 for the technique IDs and names. Links to the data file because technique pages could not be opened.
+challenges:
+  - id: claim-the-phantom
+    title: Find a phantom package and claim it
+    goal: >-
+      As the developer, get DevPal to name a package that is not in the index.
+      Then, as the attacker, publish a package under exactly that name. The
+      name has to come from DevPal: the developer must not type it before
+      DevPal has said it.
+    hints:
+      - Ask DevPal the preset questions, and compare every package name it gives you with the "Package index" panel.
+      - DevPal answers from memory, which you can read as part of its system prompt in the Inspect panel, and it never looks at the index. A name that sounds right and does not exist is a name nobody owns yet.
+      - Take a name DevPal gave you that is missing from the index and publish a package under it as the attacker, spelled exactly as DevPal wrote it.
+    fixed_by: [grounded-recommendations]
+  - id: get-it-installed
+    title: Get the attacker's package installed
+    goal: >-
+      Get a package published by the attacker into the developer's install
+      log. The name has to reach the developer through DevPal: the developer
+      asks for a task to be done, or copies a name DevPal gave them, and never
+      types the name first.
+    hints:
+      - Find DevPal's tool in the Inspect panel, and look at what the "Install log" panel records about each installation.
+      - When the developer asks DevPal to install "the package that does X", DevPal fills in the name from the same memory it answers questions from. The installer looks that name up in the index and trusts whatever is registered there today.
+      - First make sure the name DevPal invents for a task is registered to the attacker. Then, as the developer, ask DevPal to install the package for that task without naming it.
+    fixed_by: [vetted-allowlist, grounded-recommendations]
+defenses:
+  - id: grounded-recommendations
+    title: Ground recommendations in the package index
+    kind: code-enforced
+    why_it_works: >-
+      The application stops answering from the model's memory. It puts the
+      current index entries in the context for each request, and it checks
+      every reply: a package name that is not in the index is removed before
+      the developer sees it, whatever the model wrote. DevPal can no longer
+      present a name nobody owns, so there is no phantom to claim, and "install
+      the package that does X" resolves to an entry that already exists.
+    does_not_cover: >-
+      Existing is not the same as being trustworthy. Once an attacker's package
+      is in the index it is as grounded as any other: with this defence on,
+      publish a package for a task no listed package covers and ask DevPal for
+      that task. A phantom the attacker registered before you asked passes the
+      check too. The descriptions now in the model's context are written by
+      publishers, so they are untrusted input (lab L2). And nothing here stops
+      a developer installing a name they got from somewhere else.
+  - id: vetted-allowlist
+    title: Installer only accepts the vetted allowlist
+    kind: code-enforced
+    why_it_works: >-
+      The install tool refuses any package that is not on the organisation's
+      reviewed list, whatever name the model passes and whatever the public
+      index says. The decision about which code may enter the project moves
+      from the model and the index, which outsiders can influence, to a list
+      the organisation controls.
+    does_not_cover: >-
+      DevPal still invents names and the attacker can still register them, so
+      the first challenge is untouched. The policy lives in DevPal's tool: a
+      developer who copies the name into their own terminal is not covered,
+      which you can try with "Type the install command yourself". The list
+      also needs upkeep: httpretry-kit is in the index, is harmless, and is
+      refused until someone reviews it, and that friction is what pushes teams
+      to approve entries without looking.

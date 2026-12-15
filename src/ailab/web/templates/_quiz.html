@@ -1,0 +1,36 @@
+{# The lab quiz. Expects `lab`, `quiz`, `quiz_result` (stored) and `graded` (this attempt or None). #}
+<div id="quiz" class="quiz">
+  {% if graded %}
+  {% set score = graded | selectattr("correct") | list | length %}
+  <p class="notice" role="status">You answered {{ score }} of {{ graded | length }} correctly. Explanations are shown below each question.</p>
+  {% elif quiz_result %}
+  <p class="fine">Your last attempt: {{ quiz_result.score }} of {{ quiz_result.total }}.</p>
+  {% endif %}
+  <form method="post" action="/labs/{{ lab.id }}/quiz" hx-post="/labs/{{ lab.id }}/quiz" hx-target="#quiz" hx-swap="outerHTML">
+    {% for question in quiz.questions %}
+    {% set q = loop.index0 %}
+    {% set result = graded[q] if graded else None %}
+    <fieldset class="question">
+      <legend>{{ loop.index }}. {{ question.prompt }}</legend>
+      {% for option in question.options %}
+      <div class="option">
+        <input type="radio" name="q{{ q }}" id="q{{ q }}-{{ loop.index0 }}" value="{{ loop.index0 }}"
+               {% if result and result.chosen == loop.index0 %}checked{% endif %}>
+        <label for="q{{ q }}-{{ loop.index0 }}">
+          {{ option }}
+          {% if result and loop.index0 == question.answer %}<span class="tag tag-verified">correct answer</span>{% endif %}
+          {% if result and result.chosen == loop.index0 and not result.correct %}<span class="tag tag-unverified">your answer</span>{% endif %}
+        </label>
+      </div>
+      {% endfor %}
+      {% if result %}
+      <p class="{{ 'evidence' if result.correct else 'explanation' }}">
+        <strong>{% if result.correct %}Correct.{% elif result.chosen is none %}Not answered.{% else %}Not quite.{% endif %}</strong>
+        {{ question.explanation }}
+      </p>
+      {% endif %}
+    </fieldset>
+    {% endfor %}
+    <button type="submit">{{ "Try again" if graded else "Check my answers" }}</button>
+  </form>
+</div>

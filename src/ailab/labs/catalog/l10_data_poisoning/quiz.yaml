@@ -1,0 +1,61 @@
+questions:
+  - prompt: Why could an anonymous visitor change how the spam filter behaves?
+    options:
+      - The filter's source code was published on the feedback page.
+      - The feedback form let visitors run commands on the training server.
+      - Feedback rows were added to the training set unchecked, and the model's behaviour is whatever its training data implies.
+      - The filter asked a language model to decide, and the visitor injected a prompt.
+    answer: 2
+    explanation: >-
+      Nothing was executed and no code was changed. A fitted model is a
+      function of its training rows, so write access to the training set is
+      write access to the model. The form was a public write endpoint for the
+      filter's behaviour.
+  - prompt: Which trust boundary did the vulnerable design remove?
+    options:
+      - The one between data the operator vouches for and data anyone can write.
+      - The one between the spam folder and the inbox.
+      - The one between the training server and the internet.
+      - The one between ham messages and spam messages.
+    answer: 0
+    explanation: >-
+      Vetted examples and public feedback were concatenated into one training
+      set. A row carries no mark of who wrote it or whether its label is true,
+      so after that step the training job could not treat the two sources
+      differently.
+  - prompt: The holdout gate rejected the label-flipping attack but deployed the backdoored model. Why?
+    options:
+      - The backdoor used fewer rows than the gate's minimum batch size.
+      - The gate measures accuracy on clean messages, and none of them contains the trigger, so the backdoored model scores like a clean one.
+      - The gate only runs when accuracy has already fallen.
+      - The backdoored model was more accurate than the baseline on spam.
+    answer: 1
+    explanation: >-
+      A test can only reject behaviour it exercises. The backdoor changes the
+      model's answer only on messages that carry the trigger, and the attacker
+      chose a trigger that appears in no clean message. Adding that trigger to
+      the holdout would catch it and not the next one.
+  - prompt: Which control stopped both attacks, and what does it cost?
+    options:
+      - The holdout gate; it costs a few milliseconds per retrain.
+      - A larger model; it costs more compute.
+      - Limiting copies per submission; it costs nothing.
+      - Training only on vetted data; feedback has to be reviewed by people before the model can learn from it.
+    answer: 3
+    explanation: >-
+      Keeping unreviewed rows out of training restores the boundary, so neither
+      attack has a way in. The price is the review step, which must be staffed
+      and can still be fooled by a plausible-looking row. That cost is why
+      teams are tempted to remove the control.
+  - prompt: What made the backdoor hard to notice from the operator's side?
+    options:
+      - Clean holdout accuracy stayed where it was, because the model only changed on messages containing a word nobody tests with.
+      - The poisoned rows were encrypted in the training set.
+      - The retrain log was deleted by the attacker.
+      - The trigger token was removed from the model after training.
+    answer: 0
+    explanation: >-
+      The operator's health check was one average over ordinary messages. A
+      backdoor is built to leave that average alone. Detecting it needs
+      provenance for training rows, checks on the feedback itself, or
+      measurements on slices of input, not a single headline number.

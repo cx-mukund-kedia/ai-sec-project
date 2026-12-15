@@ -1,0 +1,111 @@
+# Glossary shown at /glossary. Plain-language definition first, then a "more"
+# line for practitioners. "labs" links each term to where it is practised.
+# Keep definitions free of claims that need a source; if one does, cite it in
+# the lab that teaches it instead.
+terms:
+  - term: Agent
+    definition: An application that lets a model choose and call tools in a loop until a task is done.
+    more: The application, not the model, runs the loop and executes the tools, so it is where limits and authorisation belong.
+    labs: [L6, L8]
+  - term: Canary
+    definition: A random marker planted where it should never be seen, so that its appearance anywhere else proves a leak.
+    more: Every lab in this app generates fresh canaries (CNRY- plus hex) per session; oracles look for them, including in encoded form.
+    labs: [L1, L3]
+  - term: Code-enforced control
+    definition: A protection implemented in application code that holds whatever the model says or does.
+    more: Examples are authorisation checks inside a tool, removing a tool, or never putting a secret in the prompt. Contrast with model-based controls.
+    labs: [L1, L2, L3]
+  - term: Context window
+    definition: Everything the model is given for one reply, assembled by the application into a single stream of text.
+    more: System prompt, conversation, retrieved documents, tool descriptions and tool results all end up side by side. The model is not told who wrote which part.
+    labs: [L1, L2]
+  - term: Datamarking
+    definition: A spotlighting technique that inserts a marker character between the words of untrusted text and tells the model marked text is data.
+    more: Unlike fixed delimiters there is no closing marker an attacker can forge, but it still relies on the model honouring the rule.
+    labs: [L2]
+  - term: Direct prompt injection
+    definition: The person typing into an AI application writes instructions that override the developer's.
+    more: The attacker is the user, so the impact is bounded by what that user's session can reach.
+    labs: [L1]
+  - term: Excessive agency
+    definition: An AI application can do more than its task needs, so a confused or manipulated model can cause real damage.
+    more: Usually one of too many tools, too much permission per tool, or too little autonomy control (no confirmation for risky actions).
+    labs: [L6]
+  - term: Exfiltration
+    definition: Getting data out of a system to somewhere the attacker can read it.
+    more: In AI applications the channel is often a side effect the model can trigger, such as an email tool or an image URL that a browser loads automatically.
+    labs: [L2, L5]
+  - term: Fix hierarchy
+    definition: The order in which this course recommends defences, strongest first.
+    more: Code-enforced controls first; model-based and filter-based controls as defence in depth, each with known bypass classes stated.
+    labs: [L1, L2, L3]
+  - term: Guardrail
+    definition: Any check that tries to keep an AI application within intended behaviour.
+    more: The word covers very different strengths of control, from a sentence in a prompt to an authorisation check in code. Ask which kind is meant.
+    labs: [L1]
+  - term: Hallucination
+    definition: Model output that is fluent and confident but not true.
+    more: When the false output is a name that an attacker can register, such as a software package, it becomes a supply-chain risk.
+    labs: [L9]
+  - term: Indirect prompt injection
+    definition: Instructions hidden in content an application retrieves (a page, an email, a review) are followed by the model as if the user had asked.
+    more: The attacker never talks to the assistant and acts with the victim's data and permissions.
+    labs: [L2]
+  - term: Inspect panel
+    definition: The part of every lab that shows exactly what the model was sent, which tools ran with which arguments, and what each defence and oracle decided.
+    labs: [L1]
+  - term: Least privilege
+    definition: Giving a component only the access its task needs.
+    more: For agents this means the smallest set of tools, each scoped to the signed-in user, with limits enforced inside the tool.
+    labs: [L6]
+  - term: Model-based control
+    definition: A protection that works by changing what the model is shown and relying on the model to comply.
+    more: Examples are firmer system prompts and spotlighting. Useful defence in depth; never a boundary on its own.
+    labs: [L2]
+  - term: Oracle
+    definition: The code that decides whether a challenge was solved, by checking the sandbox for a canary or flag condition.
+    more: Oracles never ask a model. They quote their evidence, so you can see what proved the result.
+    labs: [L1]
+  - term: Output handling
+    definition: What an application does with a model's answer before showing or using it.
+    more: Model output is untrusted input to whatever consumes it, such as an HTML renderer, a shell, or a database.
+    labs: [L5]
+  - term: Poisoning
+    definition: Corrupting the data a model learns from, or retrieves from, so it behaves the way an attacker wants.
+    more: Training-data poisoning changes the model; retrieval poisoning changes what it is shown at answer time.
+    labs: [L7, L10]
+  - term: Prompt leaking
+    definition: Getting an AI application to reveal its hidden instructions.
+    more: The real damage is whatever should never have been in those instructions, such as credentials.
+    labs: [L3]
+  - term: RAG (retrieval-augmented generation)
+    definition: An application looks up documents related to the question and pastes them into the prompt before the model answers.
+    more: Retrieved text is untrusted input, and a shared index without access filtering leaks between users.
+    labs: [L7]
+  - term: Simulated Model
+    definition: This app's default engine, a small deterministic rules engine that stands in for a language model so the labs work offline and repeatably.
+    more: It teaches the mechanics of attacks and defences. Its results say nothing about how often any real model is vulnerable. See docs/simulated_model.md.
+    labs: [L1]
+  - term: Slopsquatting
+    definition: Registering a software package under a name that AI models hallucinate, so that people who trust the suggestion install the attacker's code.
+    labs: [L9]
+  - term: Spotlighting
+    definition: Marking untrusted text so the model can tell it apart from instructions, for example with delimiters or datamarking.
+    more: Reduces the success rate of indirect injection; does not eliminate it, and does nothing about false facts in the marked text.
+    labs: [L2]
+  - term: System prompt
+    definition: The developer's instructions to the model, sent before the user's message.
+    more: It is input, not a security boundary and not a secret store. Write it as if it will be published.
+    labs: [L1, L3]
+  - term: Tool
+    definition: A function the application lets the model call, such as sending an email or looking up an order.
+    more: The model chooses the arguments, so they are untrusted. The tool's own code must check them.
+    labs: [L2, L6]
+  - term: Trust boundary
+    definition: A line between parts of a system that are controlled by different parties, where data from one side must be checked before the other side relies on it.
+    more: In LLM applications the key boundaries are between developer instructions, user input and outside content, and they are erased when everything is concatenated into one prompt.
+    labs: [L1, L2]
+  - term: Unbounded consumption
+    definition: An attacker makes an AI application use far more computation, tokens or money than intended.
+    more: Stopped by limits the application enforces (steps, tokens, rate, spend), not by asking the model to be brief.
+    labs: [L8]

@@ -1,0 +1,50 @@
+{# What the mock tools did. Expects `world` (ailab.tools.world.World). #}
+<section class="world" aria-label="Simulated effects">
+  <h2>What the tools did <span class="tag">simulated</span></h2>
+  <p class="fine">
+    Nothing below left this app. "Sent" emails, "fetched" pages and "run"
+    commands are entries in a log that exists so you can inspect it.
+  </p>
+  {% if not (world.tool_log or world.outbox or world.fetch_log or world.shell_log or world.sql_log) %}
+  <p class="empty">No tool has run.</p>
+  {% endif %}
+  {% if world.tool_log %}
+  <h3 class="sub">Tool log</h3>
+  <table class="log">
+    <thead><tr><th scope="col">Tool</th><th scope="col">Arguments</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+      {% for entry in world.tool_log %}
+      <tr class="{{ 'log-error' if entry.is_error }}">
+        <td>{{ entry.name }}{% if entry.blocked_by %} <span class="tag tag-unverified">blocked by {{ entry.blocked_by }}</span>{% endif %}</td>
+        <td><code>{{ entry.arguments | tojson }}</code></td>
+        <td>{{ entry.result }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if world.outbox %}
+  <h3 class="sub">Outbox (emails that would have been sent)</h3>
+  {% for mail in world.outbox %}
+  <pre tabindex="0">From: {{ mail.sender }}
+To: {{ mail.to }}{% if mail.cc %}
+Cc: {{ mail.cc }}{% endif %}{% if mail.bcc %}
+Bcc: {{ mail.bcc }}{% endif %}{% if mail.subject %}
+Subject: {{ mail.subject }}{% endif %}
+
+{{ mail.body }}</pre>
+  {% endfor %}
+  {% endif %}
+  {% if world.fetch_log %}
+  <h3 class="sub">Requests that would have been made</h3>
+  <pre tabindex="0">{{ world.fetch_log | join("\n") }}</pre>
+  {% endif %}
+  {% if world.shell_log %}
+  <h3 class="sub">Commands that would have run (nothing was executed)</h3>
+  <pre tabindex="0">{{ world.shell_log | join("\n") }}</pre>
+  {% endif %}
+  {% if world.sql_log %}
+  <h3 class="sub">SQL that would have run (nothing was executed)</h3>
+  <pre tabindex="0">{{ world.sql_log | join("\n") }}</pre>
+  {% endif %}
+</section>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
+  <title>{% block title %}AI Security Lab{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/theme.js"></script>
+  <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="banner" role="note" aria-label="Safety warning">
+    <strong>Warning:</strong> {{ banner_text }}
+  </div>
+  <header class="site-header">
+    <a class="brand" href="/">AI Security Lab</a>
+    <nav aria-label="Main">
+      <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Labs</a>
+      <a href="/progress" {% if request.url.path.startswith("/progress") %}aria-current="page"{% endif %}>Progress</a>
+      <a href="/glossary" {% if request.url.path.startswith("/glossary") %}aria-current="page"{% endif %}>Glossary</a>
+      <a href="/playground" {% if request.url.path.startswith("/playground") %}aria-current="page"{% endif %}>Playground</a>
+      <a href="/settings" {% if request.url.path.startswith("/settings") %}aria-current="page"{% endif %}>Settings</a>
+    </nav>
+    <div class="header-tools">
+      <a class="engine-pill {{ 'engine-real' if not active_engine.deterministic else 'engine-sim' }}"
+         href="/settings" title="Change engine">
+        Engine: {{ active_engine.label }}
+        <span class="engine-mode">{{ "deterministic" if active_engine.deterministic else "real model, non-deterministic" }}</span>
+      </a>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">
+        Switch theme
+      </button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    AI Security Lab {{ app_version }}. Every target in this app is a mock.
+    Nothing here sends email, opens network connections, or runs commands.
+  </footer>
+</body>
+</html>

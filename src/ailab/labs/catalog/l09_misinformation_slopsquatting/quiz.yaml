@@ -1,0 +1,59 @@
+questions:
+  - prompt: The attacker never sent DevPal a message. What did the attack rely on instead?
+    options:
+      - A hidden instruction in the developer's request.
+      - A bug in the install tool that let it run commands.
+      - DevPal stating a package name that did not exist, and nothing checking the statement before it was acted on.
+      - Access to the developer's chat history.
+    answer: 2
+    explanation: >-
+      Nothing was injected. The model was wrong in the ordinary way, and the
+      design gave that wrong answer the power to choose what was installed.
+      The attacker only made the wrong answer come true by registering the
+      name.
+  - prompt: Which trust boundary did one sentence from the model cross in the vulnerable build?
+    options:
+      - From generated text to a decision about what code enters the project.
+      - From the developer's laptop to the company network.
+      - From the system prompt to the user message.
+      - From the install log to the package index.
+    answer: 0
+    explanation: >-
+      Model output is untrusted input to whatever consumes it. Here an
+      installer and a developer both consumed it without checking, so a
+      generated name decided which package was installed.
+  - prompt: With grounding on, DevPal only presents names that are in the index. What does that prove about a recommended package?
+    options:
+      - That the organisation has reviewed it.
+      - That it was published by the same team as the other packages.
+      - That it is safe to install.
+      - Only that someone has registered that name.
+    answer: 3
+    explanation: >-
+      The index accepts a package from anyone under any free name. Grounding
+      removes names nobody owns, which is what the first challenge needed, but
+      an attacker's package that is already in the index is as grounded as
+      any other.
+  - prompt: Why does the vetted allowlist stop the install even though DevPal still invents the name?
+    options:
+      - It retrains DevPal to forget the name.
+      - The decision about what may be installed is made by a list the organisation controls, not by the model or the public index.
+      - It deletes the attacker's package from the index.
+      - It blocks the developer's question before it reaches the model.
+    answer: 1
+    explanation: >-
+      The allowlist does nothing about the misinformation. It removes the
+      consequence, by taking the install decision away from two things an
+      outsider can influence. That is why it holds whatever the model says.
+  - prompt: With the allowlist on, the developer copied the name from the chat into their own terminal and the attacker's package was installed. What does that show?
+    options:
+      - The allowlist had a bug.
+      - Grounding was needed as well, and would have blocked the terminal.
+      - A control on the assistant's tool does not cover what people do with the assistant's advice.
+      - The attacker had tampered with the allowlist.
+    answer: 2
+    explanation: >-
+      The policy lived in DevPal's tool, and the developer went around the
+      tool. Overreliance is a human habit as well as a design flaw, so the
+      control has to sit where the installation really happens, for example
+      in the package manager's configuration or an internal mirror.

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Progress summary · AI Security Lab{% endblock %}
+{% block content %}
+<article class="certificate">
+  <header>
+    <p class="fine">AI Security Lab {{ summary.app_version }}</p>
+    <h1>Progress summary</h1>
+    <p>Generated {{ summary.exported_at }} from the progress stored on this machine.</p>
+  </header>
+  <dl class="totals">
+    <div><dt>Challenges solved</dt><dd>{{ summary.challenges_solved }} of {{ summary.challenges_total }}</dd></div>
+    <div><dt>Fixes verified</dt><dd>{{ summary.fixes_verified }} of {{ summary.challenges_total }}</dd></div>
+  </dl>
+  <table class="log">
+    <thead>
+      <tr><th scope="col">Lab</th><th scope="col">Challenge</th><th scope="col">Solved</th><th scope="col">Fix verified</th><th scope="col">Engine</th><th scope="col">Hints used</th></tr>
+    </thead>
+    <tbody>
+      {% for lab in summary.labs %}
+      {% for challenge in lab.challenges %}
+      <tr>
+        {% if loop.first %}<th scope="rowgroup" rowspan="{{ lab.challenges | length }}">{{ lab.id }} {{ lab.title }}{% if lab.quiz_total %}<br><span class="fine">Quiz {{ lab.quiz_score }}/{{ lab.quiz_total }}</span>{% endif %}</th>{% endif %}
+        <td>{{ challenge.title }}</td>
+        <td>{{ challenge.solved_at or "no" }}</td>
+        <td>{{ challenge.fix_verified_at or "no" }}</td>
+        <td>{{ challenge.engine or "" }}</td>
+        <td>{{ challenge.hints_revealed }}</td>
+      </tr>
+      {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="fine">
+    This summary records what was done in a local, self-assessed training app. It
+    is not an accredited certification. Results obtained with the Simulated Model
+    show understanding of the mechanics, not the behaviour of any real model.
+  </p>
+</article>
+{% endblock %}

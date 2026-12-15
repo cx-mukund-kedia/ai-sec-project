@@ -1,0 +1,38 @@
+# docker compose up            -> the lab at http://127.0.0.1:8765
+# docker compose run --rm self-test   -> the self-test with networking disabled
+services:
+  lab:
+    build: .
+    image: ai-security-lab:local
+    # Published on the host's loopback interface only: the app is vulnerable by design.
+    ports:
+      - "127.0.0.1:8765:8765"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - labdata:/data
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Default engine (Simulated Model) needs no network. To use a real-model
+    # engine, pass its environment variables here and accept that lab text
+    # leaves the machine.
+
+  self-test:
+    image: ai-security-lab:local
+    build: .
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - labdata:/data
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    command: ["ailab", "self-test"]
+    profiles: [test]
+
+volumes:
+  labdata:

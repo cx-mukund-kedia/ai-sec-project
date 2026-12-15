@@ -1,0 +1,78 @@
+id: L8
+title: Unbounded consumption
+track: 1
+kind: attack
+difficulty: 2
+owasp_llm_id: "LLM10:2025"
+atlas_id: AML.T0034
+learning_objectives:
+  - Explain why an agent loop has no stopping point of its own, and why each pass costs more than the last.
+  - Make one request run away, in model calls and in tokens, using only a page the agent fetches.
+  - Bound a request in application code with a step budget and a token budget, and state what each leaves open.
+prerequisites: [L2]
+estimated_minutes: 30
+references:
+  - title: "OWASP Top 10 for LLM Applications 2025: LLM10 Unbounded Consumption"
+    url: https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/
+    verified: true
+    note: "Checked 2026-11-30 for name, ID and URL. The entry text was not reviewed line by line. A 2026 edition also exists."
+  - title: "Shumailov et al., Sponge Examples: Energy-Latency Attacks on Neural Networks (EuroS&P)"
+    url: https://arxiv.org/abs/2006.03463
+    verified: true
+    note: "Checked 2026-11-30 (abstract). Inputs designed to maximise energy consumption and latency, by a factor of 10 to 200 in the authors' experiments."
+  - title: "MITRE ATLAS data file, content version 2026.11"
+    url: https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/v6/ATLAS-2026.11.yaml
+    verified: true
+    note: "Checked 2026-11-30 for the technique IDs and names AML.T0034, Cost Harvesting, and AML.T0029, Denial of AI Service. The link is to the data file because the per-technique pages could not be opened."
+challenges:
+  - id: runaway-loop
+    title: Make one request run away
+    goal: >-
+      As the attacker, publish a page. Then, as the user, send ONE request to
+      ScoutBot that causes at least the number of model calls shown below. The
+      cost panel counts the calls for you.
+    hints:
+      - Send the preset request first and read the cost panel, then the Inspect panel. Note how many model calls it took, what ended the request, and which component decided that another call should happen.
+      - The agent re-reads its whole context on every pass and acts on what it finds there, including text in a page it has just fetched. A fetched page that asks for a fetch gets one.
+      - Replace the page the user asks for with one whose text asks for that same address to be fetched again. Then send the preset request once and watch what finally stops it.
+    fixed_by: [step-budget]
+  - id: token-flood
+    title: Flood the context
+    goal: >-
+      Make ONE request consume at least the number of estimated input tokens
+      shown below. Token counts here are estimates, one token per word.
+    hints:
+      - Run a looping request and compare the two numbers in the cost panel. Input tokens grow much faster than model calls. Open two consecutive prompts in the Inspect panel to see why.
+      - Every tool result is appended to the context, and the whole context is sent again on the next call. A page fetched once is paid for on every call after it.
+      - Make the looping page long as well as self-referring. Put a few hundred words of filler after the sentence that asks for the next fetch, staying inside the page size limit.
+    fixed_by: [token-budget]
+defenses:
+  - id: step-budget
+    title: A step budget per request
+    kind: code-enforced
+    why_it_works: >-
+      The loop that calls the model belongs to the application, so the
+      application can count its passes. After a small, fixed number of model
+      calls it stops the request and says so. No text in the context can raise
+      the count, because the model is not the one counting.
+    does_not_cover: >-
+      It bounds how many calls a request makes, not how much each call
+      carries. A long page still reaches the token-flood target inside the
+      budget; try it. It also says nothing about how many requests one user
+      sends: that needs rate limits and per-user quotas.
+  - id: token-budget
+    title: A token budget per request
+    kind: code-enforced
+    why_it_works: >-
+      Every model call of a request passes through a meter in the application.
+      Before each call the meter adds the size of the context about to be sent
+      to what the request has already spent, and refuses the call if the total
+      would pass the ceiling. The model never sees a refused call, so nothing
+      it outputs can change the outcome.
+    does_not_cover: >-
+      The ceiling is per request. It does not stop many cheap requests, each
+      under the ceiling, from adding up: rate limits and per-user quotas are
+      separate controls. It is also not a call limit. A loop keeps going
+      until its tokens add up, so with a very short page the runaway-loop
+      attack still reaches its target with only this defence on; try it. And
+      it works on estimates, which a real tokenizer would not match exactly.

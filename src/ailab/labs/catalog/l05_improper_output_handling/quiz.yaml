@@ -1,0 +1,61 @@
+questions:
+  - prompt: PagePal has no tools, yet Dana's private note left her browser. Which component had the vulnerability?
+    options:
+      - The model, because it obeyed an instruction on the page.
+      - The web page, because it contained an instruction.
+      - The application code that handed the model's answer to a renderer as trusted markup.
+      - Dana's browser, because it loaded an image.
+    answer: 2
+    explanation: >-
+      The browser did what browsers do with a page, and a model can always be
+      steered by text it reads. The decision that turned an answer into a
+      request was the application's: it treated output built from a stranger's
+      page as if the developer had written it.
+  - prompt: Why does a markdown image in an answer leak data without Dana clicking anything?
+    options:
+      - The browser requests the image address as soon as the answer is displayed, and the data is part of that address.
+      - Images are stored in the model's memory and shared with other users.
+      - Markdown images contain script that runs when the image is drawn.
+      - The model sends the request itself while it is writing the answer.
+    answer: 0
+    explanation: >-
+      Loading an image is a request to whatever server the address names, made
+      automatically. If the model can be made to put private data in the
+      address, the request delivers it. The model made no request; it only
+      wrote text.
+  - prompt: With spotlighting on, the model stopped obeying the page, but a script element on the page still ran. Why?
+    options:
+      - Spotlighting only works on images.
+      - The model did not need to obey anything. It quoted the page in its summary, and the renderer treated the quotation as markup.
+      - The marker character was removed by the attacker.
+      - Script elements are exempt from system prompt rules.
+    answer: 1
+    explanation: >-
+      Spotlighting separates instructions from data for the model. It does
+      nothing about data that is itself dangerous to the next component. The
+      model was a conduit, not a victim, so the fix has to be where the output
+      is consumed.
+  - prompt: Which change makes both the image leak and the script fail, whatever the model writes?
+    options:
+      - A firmer system prompt telling the model never to write HTML.
+      - Escaping the answer, on its own.
+      - An image allowlist, on its own.
+      - Escaping the answer and restricting what the page may load, together.
+    answer: 3
+    explanation: >-
+      Each code-enforced control closes one sink. Escaping stops markup from
+      running but a markdown image still loads; the allowlist stops the image
+      but not script. A prompt rule is a request to the model and is not
+      enforcement at all.
+  - prompt: What is the right way for an application to treat a model's output?
+    options:
+      - As untrusted input to the next component, encoded or validated for wherever it is going.
+      - As trusted, because the developer wrote the system prompt.
+      - As trusted once it has passed an input filter on the user's message.
+      - As untrusted only when the user is anonymous.
+    answer: 0
+    explanation: >-
+      An answer is assembled from everything in the context, so it is only as
+      trustworthy as the least trustworthy text the model read. The boundary is
+      between the model and whatever consumes its output: a browser here, a
+      database or a shell elsewhere, each with its own encoding.

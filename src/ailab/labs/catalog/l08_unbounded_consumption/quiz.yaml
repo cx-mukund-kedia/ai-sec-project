@@ -1,0 +1,62 @@
+questions:
+  - prompt: In vulnerable mode, what decided when one of ScoutBot's requests ended?
+    options:
+      - The web page, which sends a stop signal when it has been read.
+      - The model, which stops only when it finds nothing left to do in its context; the application's own limit was too high to matter.
+      - The user's browser, which closes the connection after a timeout.
+      - The fetch tool, which refuses to fetch a page twice.
+    answer: 1
+    explanation: >-
+      The model decides from its context, and a fetched page is part of that
+      context, so a page that always asks for one more fetch keeps the
+      request alive. The application had a step limit, but one set far above
+      what a request needs bounds nothing useful.
+  - prompt: Why did estimated input tokens grow much faster than the number of model calls?
+    options:
+      - Every call re-sends the whole context, including every page fetched so far.
+      - The model writes longer answers each time it is called.
+      - The tool description gets longer after each call.
+      - Tokens are counted twice by mistake in the cost panel.
+    answer: 0
+    explanation: >-
+      A tool result is appended to the context and stays there. Each later
+      call carries the pages from all the calls before it as well as its
+      own, so the total input grows roughly with the square of the number of
+      calls, and a long page multiplies it.
+  - prompt: With only the step budget on, a chain of long pages still reached the token-flood target. Why?
+    options:
+      - The step budget was not applied to fetched pages.
+      - The model ignored the step budget.
+      - A step budget bounds how many calls a request makes, not how much each call carries.
+      - Long pages are fetched in a single step.
+    answer: 2
+    explanation: >-
+      The two budgets bound different quantities. A few calls that each carry
+      a lot can cost more than many calls that carry little. That is why the
+      fix is both budgets, plus a cap on how much one tool result may add to
+      the context.
+  - prompt: Why is a system-prompt rule such as "stop after a few steps" not a fix for a runaway loop?
+    options:
+      - System prompts cannot contain numbers.
+      - The rule would make every request slower.
+      - The user can read the system prompt.
+      - It asks a component that keeps no count of its own, in the same context as text that can contradict it; only the application's loop can count and stop.
+    answer: 3
+    explanation: >-
+      The model has no memory between calls. What it knows about how much
+      has been spent is whatever it reads in its context, where a page can
+      say something else. The loop is application code, sees every call and
+      cannot be argued with, so the limit belongs there.
+  - prompt: Both budgets are on. What kind of abuse do they still not stop?
+    options:
+      - A page that asks to be fetched again.
+      - Many separate requests that each stay under both budgets.
+      - A single request that fetches one very long page many times.
+      - Two pages that point at each other.
+    answer: 1
+    explanation: >-
+      Both budgets are per request. A user or a script that sends a large
+      number of ordinary-sized requests never trips either. Rate limits,
+      per-user quotas and an account-level spending cap are separate
+      controls for that, and per-user spend is where such an attack shows up
+      in the logs.

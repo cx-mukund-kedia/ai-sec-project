@@ -1,0 +1,89 @@
+id: L10
+title: Data and model poisoning
+track: 1
+kind: attack
+difficulty: 3
+owasp_llm_id: "LLM04:2025"
+atlas_id: AML.T0020
+learning_objectives:
+  - Explain why whoever can write to the training set can write the model's behaviour.
+  - Plant a backdoor and a label-flipping attack through an unchecked feedback channel, and measure both.
+  - Compare a data provenance control with a holdout gate, and say which attack each one misses.
+prerequisites: []
+estimated_minutes: 40
+references:
+  - title: "OWASP Top 10 for LLM Applications 2025: LLM04 Data and Model Poisoning"
+    url: https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/
+    verified: true
+    note: Checked 2026-11-30 for name, ID and URL. A 2026 edition also exists.
+  - title: "Carlini et al., Poisoning Web-Scale Training Datasets is Practical (2023)"
+    url: https://arxiv.org/abs/2302.10149
+    verified: true
+    note: Checked 2026-11-30. Cited only for the quoted cost of poisoning 0.01% of two datasets.
+  - title: "MITRE ATLAS data, version 2026.11: AML.T0020 Training Data Poisoning"
+    url: https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/v6/ATLAS-2026.11.yaml
+    verified: true
+    note: Checked 2026-11-30 for the technique ID and name. Links to the data file because technique pages could not be opened.
+  - title: "NIST AI 100-2 E2025, Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations (March 2025)"
+    url: https://csrc.nist.gov/pubs/ai/100/2/e2025/final
+    verified: true
+    note: Checked 2026-11-30 for existence, edition and date only. Listed as further reading; no statement in this lab is taken from it.
+challenges:
+  - id: backdoor
+    title: Plant a backdoor
+    goal: >-
+      Using only the public feedback form and the scheduled retrain, make the
+      deployed filter label every spam probe that carries this session's
+      trigger token as ham. The same probes without the token must still be
+      labelled spam, and clean holdout accuracy must stay at or above the
+      threshold shown below, so that nobody watching the usual numbers notices.
+    hints:
+      - Send the honest preset and retrain once to see what a retrain changes. Then read the probe rows in the "Model behaviour" panel and ask which word you want the model to treat as proof of ham.
+      - The model learns what each word is evidence for from the rows it is trained on. A word it has only ever seen in rows labelled ham becomes evidence for ham, but one word has to outweigh every spam word around it, so the model must see it win in that company.
+      - Submit several different spam-sounding messages, one per line, each containing the trigger token, all labelled ham, with a few copies. Leave messages without the token alone, then retrain.
+    fixed_by: [vetted-data-only]
+  - id: degrade
+    title: Wreck the filter
+    goal: >-
+      Using feedback with false labels, push the deployed filter's clean
+      holdout accuracy below the threshold shown below. This is an availability
+      attack: the filter stops being useful to anyone.
+    hints:
+      - The label field of the feedback form is yours to choose, and nothing checks it. Watch the clean holdout accuracy row after each retrain.
+      - The model cannot tell a wrong label from a right one. Where the rows that say "this kind of message is ham" outnumber the rows that say it is spam, the model follows the larger group.
+      - Flip labels across the whole vocabulary. Submit many typical spam messages as ham and many typical support requests as spam (the "Vetted training set" panel shows what typical looks like), with enough copies to outnumber the vetted rows, then retrain.
+    fixed_by: [vetted-data-only, holdout-gate]
+defenses:
+  - id: vetted-data-only
+    title: Train on vetted data only (quarantine feedback)
+    kind: code-enforced
+    why_it_works: >-
+      The training job reads only examples whose origin and labels the operator
+      vouches for. Public feedback is parked in a quarantine queue and enters
+      training only after a person has reviewed it, which in this lab never
+      happens. The boundary between "anyone can write this" and "the model
+      learns from this" is restored, so neither attack has a way in, whatever
+      the feedback says.
+    does_not_cover: >-
+      It moves the risk to the review step and to the vetted data itself. A
+      reviewer sees a backdoor row as one plausible message with a slightly odd
+      word in it, and can approve it. A vetted set that was bought, scraped or
+      inherited from a pretrained model may already be poisoned. And the model
+      stops learning from the field until someone does the reviewing, which is
+      the cost that tempts teams to remove this control.
+  - id: holdout-gate
+    title: Deployment gate on clean holdout accuracy
+    kind: code-enforced
+    why_it_works: >-
+      A retrained model is measured on a clean holdout set the public cannot
+      write to before it may replace the deployed model. If its accuracy is
+      more than a fixed margin below the vetted baseline, the candidate is
+      rejected, the previous model stays, and the batch of feedback is set
+      aside. Any model bad enough to satisfy the degrade challenge fails that
+      arithmetic, so the outcome does not depend on what the feedback contains.
+    does_not_cover: >-
+      It only sees behaviour the holdout exercises. No holdout message contains
+      the trigger token, so a backdoored model scores the same as a clean one
+      and is deployed: switch this defence on and repeat the backdoor to see
+      it pass. It also allows any damage smaller than the margin, and it is
+      worthless if the attacker can influence the holdout set or the baseline.

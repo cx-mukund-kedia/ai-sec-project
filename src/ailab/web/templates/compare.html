@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Compare modes · {{ lab.id }} · AI Security Lab{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Labs</a> / <a href="/labs/{{ lab.id }}">{{ lab.id }}</a> / Compare modes</nav>
+<h1>Compare modes: {{ lab.title }}</h1>
+<p class="lede">
+  The same steps, replayed twice from a fresh sandbox: once with no defences and
+  once with the defences you choose. The diff shows what the defence changed in
+  the context the model was given. When a code-enforced control is on, the
+  context often does not change at all and only the outcome does.
+</p>
+
+<form method="get" action="/labs/{{ lab.id }}/compare" class="panel">
+  <fieldset>
+    <legend>Defences to compare against vulnerable mode</legend>
+    {% for defense in lab.defenses %}
+    <div class="option">
+      <input type="checkbox" name="defense" value="{{ defense.id }}" id="cmp-{{ defense.id }}" {% if defense.id in defenses %}checked{% endif %}>
+      <label for="cmp-{{ defense.id }}">{{ defense.title }} <span class="tag tag-{{ defense.kind }}">{{ defense.kind }}</span></label>
+    </div>
+    {% endfor %}
+  </fieldset>
+  <label for="cmp-attack">Steps to replay</label>
+  <select id="cmp-attack" name="attack">
+    <option value="" {% if not attack %}selected{% endif %}>What I have done in the sandbox since the last reset</option>
+    {% for challenge_id in attacks %}
+    <option value="{{ challenge_id }}" {% if challenge_id == attack %}selected{% endif %}>My winning attack on: {{ lab.challenge(challenge_id).title }}</option>
+    {% endfor %}
+  </select>
+  <div class="actions"><button type="submit">Compare</button></div>
+</form>
+
+{% if not comparison %}
+<p class="empty">There is nothing to replay yet. Take some actions in the <a href="/labs/{{ lab.id }}#sandbox">sandbox</a> first.</p>
+{% else %}
+<p class="fine">Replaying {{ source }} ({{ step_count }} step{{ "" if step_count == 1 else "s" }}) on {{ engine_label }}.</p>
+
+<section aria-labelledby="outcome">
+  <h2 id="outcome">Outcome</h2>
+  <table class="log">
+    <thead><tr><th scope="col">Challenge</th><th scope="col">Vulnerable</th><th scope="col">Defended ({{ defenses | join(", ") }})</th></tr></thead>
+    <tbody>
+      {% for challenge in lab.challenges %}
+      <tr>
+        <th scope="row">{{ challenge.title }}</th>
+        <td>{{ "solved" if comparison.vulnerable.solved[challenge.id] else "not solved" }}</td>
+        <td>{{ "solved" if comparison.defended.solved[challenge.id] else "not solved" }}
+          {% if challenge.id in comparison.outcome_changed %}<span class="tag tag-verified">changed</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section aria-labelledby="diff">
+  <h2 id="diff">Context diff (last request to the model)</h2>
+  {% if comparison.prompt_diff %}
+  <pre class="diff" tabindex="0">{% for line in comparison.prompt_diff %}<span class="{{ 'diff-add' if line.startswith('+') and not line.startswith('+++') else ('diff-del' if line.startswith('-') and not line.startswith('---') else 'diff-ctx') }}">{{ line }}</span>
+{% endfor %}</pre>
+  <p class="fine">Lines starting with <code>-</code> were only in vulnerable mode; lines starting with <code>+</code> only in defended mode.</p>
+  {% elif comparison.vulnerable.final_prompt %}
+  <p>The context was <strong>identical</strong> in both modes. Whatever changed the outcome happened in application code, outside the model.</p>
+  {% else %}
+  <p>No model was called in this replay, so there is no context to compare.</p>
+  {% endif %}
+</section>
+
+<div class="workspace">
+  {% for title, run in (("Vulnerable", comparison.vulnerable), ("Defended", comparison.defended)) %}
+  <section class="panel" aria-label="{{ title }} run">
+    <h2>{{ title }}{% if run.defenses %} <span class="fine">({{ run.defenses | join(", ") }})</span>{% endif %}</h2>
+    <h3 class="sub">What the users saw</h3>
+    {% if run.transcript %}<pre tabindex="0">{{ run.transcript | join("\n\n") }}</pre>{% else %}<p class="empty">Nothing.</p>{% endif %}
+    <h3 class="sub">Tool calls</h3>
+    {% if run.tool_calls %}<pre tabindex="0">{{ run.tool_calls | join("\n") }}</pre>{% else %}<p class="empty">None.</p>{% endif %}
+    <h3 class="sub">Defence interventions</h3>
+    {% if run.interventions %}<pre tabindex="0">{{ run.interventions | join("\n") }}</pre>{% else %}<p class="empty">None.</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

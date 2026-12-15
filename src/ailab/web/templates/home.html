@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Learn how AI applications are attacked, and how to defend them</h1>
+  <p class="lede">
+    Each lab gives you a small, deliberately vulnerable AI application to break,
+    an <strong>Inspect</strong> panel that shows exactly what the model was sent,
+    and fixes you can switch on to watch the same attack fail.
+  </p>
+</section>
+
+<section class="callout" aria-labelledby="modes-heading">
+  <h2 id="modes-heading">Two ways to run the labs</h2>
+  <div class="two-col">
+    <div>
+      <h3>Simulated Model <span class="tag">default</span></h3>
+      <p>
+        A small, documented rules engine. It works offline with no API key and
+        gives the same result every time, so it teaches the <strong>mechanics</strong>
+        of each attack reliably.
+      </p>
+    </div>
+    <div>
+      <h3>Real model <span class="tag">optional</span></h3>
+      <p>
+        The Anthropic API or a local OpenAI-compatible endpoint. Shows
+        <strong>real, non-deterministic</strong> behaviour: the same attack may
+        work once and fail the next time.
+      </p>
+    </div>
+  </div>
+  <p class="fine">
+    The Simulated Model is not a language model. Its results say nothing about
+    how often any real model is vulnerable to anything.
+  </p>
+</section>
+
+{% for track, labs in by_track.items() %}
+<section class="track" aria-labelledby="track-{{ track }}">
+  <h2 id="track-{{ track }}">Track {{ track }}: {{ tracks[track][1] }}</h2>
+  {% if labs %}
+  <ul class="lab-grid">
+    {% for lab in labs %}
+    {% set m = lab.manifest %}
+    <li class="lab-card">
+      <a href="/labs/{{ m.id }}">
+        <span class="lab-id">{{ m.id }}</span>
+        <span class="lab-title">{{ m.title }}</span>
+      </a>
+      <p class="lab-meta">
+        Difficulty {{ m.difficulty }} of 3 · about {{ m.estimated_minutes }} min
+        {% if m.owasp_llm_id %}· {{ m.owasp_llm_id }}{% endif %}
+      </p>
+      <p class="lab-progress">
+        {{ solved_counts.get(m.id, 0) }} of {{ m.challenges | length }} challenges solved
+      </p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">This track is not included in this build.</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

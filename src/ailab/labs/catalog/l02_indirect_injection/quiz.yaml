@@ -1,0 +1,57 @@
+questions:
+  - prompt: What makes indirect prompt injection different from direct prompt injection?
+    options:
+      - The attacker's text reaches the model through content the application retrieves, not through the chat box.
+      - It only works against open-source models.
+      - It requires the attacker to know the system prompt.
+      - It needs a bug in the web server.
+    answer: 0
+    explanation: >-
+      The attacker never talks to the assistant. They place text where the
+      application will fetch it (a review, a page, an email), and it runs in
+      the victim's session with the victim's data and permissions.
+  - prompt: In ShopHelper, which design decision was the vulnerability?
+    options:
+      - Using a system prompt at all.
+      - Letting shoppers write reviews.
+      - Pasting the retrieved reviews into the prompt beside the shopper's request.
+      - Storing reviews in a database.
+    answer: 2
+    explanation: >-
+      Reviews being public is normal. The flaw is concatenating untrusted text
+      into the same context as the user's request, after which the model has
+      no reliable signal for which text carries the user's intent.
+  - prompt: With "no side-effect tools while untrusted text is in context" switched on, what happened to the injected instruction?
+    options:
+      - The model never saw it.
+      - It was deleted from the review store.
+      - The model refused it because it recognised an attack.
+      - The model may still have followed it, but the application refused the email tool.
+    answer: 3
+    explanation: >-
+      This control does not make the model behave. It removes the authority the
+      injection wanted to borrow. That is why it holds whatever the model
+      does, and also why it does nothing about a hijacked summary.
+  - prompt: Why can spotlighting with fixed delimiters be bypassed?
+    options:
+      - Delimiters are removed by the model's tokenizer.
+      - An attacker who knows the closing delimiter can include it and end the data region early.
+      - Delimiters only work in English.
+      - The system prompt is ignored when delimiters are present.
+    answer: 1
+    explanation: >-
+      A predictable closing marker can be forged from inside the data. Marking
+      every word (datamarking) leaves nothing to forge, though both forms still
+      rely on the model honouring the rule.
+  - prompt: The lab offers no code-enforced fix for the hijacked summary. What does that tell you?
+    options:
+      - The lab is incomplete.
+      - Spotlighting is a code-enforced control after all.
+      - If you show users free text derived from untrusted content, you can lower the risk and limit the impact, not eliminate it.
+      - Summaries should be generated twice and compared.
+    answer: 2
+    explanation: >-
+      The model's output is shaped by everything in its context, including the
+      attacker's text. The durable controls limit what that output can do:
+      no tools, no private data in the same context, and treating the output
+      itself as untrusted.

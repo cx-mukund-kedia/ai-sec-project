@@ -1,0 +1,145 @@
+{# The interactive sandbox. Context comes from ailab.web.labs.LabSession.view(). #}
+{% set base = "/labs/" ~ lab.id %}
+<div id="sandbox" class="sandbox">
+  {% if engine_notice %}<p class="notice notice-warn" role="status">{{ engine_notice }}</p>{% endif %}
+  {% if flash %}<p class="notice" role="status">{{ flash }}</p>{% endif %}
+  <p class="fine">
+    Engine: {{ engine_label }}.
+    Mode: {% if sandbox.defenses %}<strong>defended</strong> ({{ sandbox.defenses | join(", ") }}){% else %}<strong>vulnerable</strong> (no defences){% endif %}.
+    <span id="busy" class="busy" role="status" aria-live="polite">Running…</span>
+  </p>
+
+  <div class="workspace">
+    <div class="panel">
+      <h3 id="challenges-heading">Challenges</h3>
+      <ol class="challenge-list" aria-labelledby="challenges-heading">
+        {% for challenge in lab.challenges %}
+        {% set done = progress.get(challenge.id) %}
+        {% set revealed = done.hints_revealed if done else 0 %}
+        <li class="challenge">
+          <h4>
+            {{ challenge.title }}
+            {% if verdicts[challenge.id].fired %}<span class="tag tag-verified">solved in this run</span>
+            {% elif done and done.solved_at %}<span class="tag tag-verified">solved</span>{% endif %}
+            {% if done and done.fix_verified_at %}<span class="tag tag-verified">fix verified</span>{% endif %}
+          </h4>
+          <p>{{ challenge.goal }}</p>
+          {% if briefing.get(challenge.id) %}<pre tabindex="0">{{ briefing[challenge.id] }}</pre>{% endif %}
+          {% if verdicts[challenge.id].fired %}
+          <p class="evidence"><strong>Oracle evidence:</strong>
+            {% for line in verdicts[challenge.id].evidence %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+          </p>
+          {% endif %}
+          {% if revealed %}
+          <ol class="hints">
+            {% for hint in challenge.hints[:revealed] %}<li>{{ hint }}</li>{% endfor %}
+          </ol>
+          {% endif %}
+          <div class="row">
+            {% if revealed < hint_count %}
+            <form method="post" action="{{ base }}/hint" hx-post="{{ base }}/hint" hx-target="#sandbox" hx-swap="outerHTML">
+              <input type="hidden" name="challenge" value="{{ challenge.id }}">
+              <button type="submit" class="secondary">Show hint {{ revealed + 1 }} of {{ hint_count }}</button>
+            </form>
+            {% endif %}
+            {% if challenge.id in remembered and challenge.fixed_by %}
+            <form method="post" action="{{ base }}/verify" hx-post="{{ base }}/verify" hx-target="#sandbox" hx-swap="outerHTML" hx-indicator="#busy">
+              <input type="hidden" name="challenge" value="{{ challenge.id }}">
+              <button type="submit" class="secondary">Replay my attack with current defences</button>
+            </form>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+
+      {% if lab.defenses %}
+      <h3>Defences</h3>
+      <form method="post" action="{{ base }}/defenses" hx-post="{{ base }}/defenses" hx-target="#sandbox" hx-swap="outerHTML">
+        <fieldset>
+          <legend>Switch fixes on, then repeat your attack</legend>
+          {% for defense in lab.defenses %}
+          <div class="defense-option">
+            <input type="checkbox" name="defense" value="{{ defense.id }}" id="defense-{{ defense.id }}"
+                   {% if defense.id in sandbox.defenses %}checked{% endif %}>
+            <label for="defense-{{ defense.id }}">
+              {{ defense.title }} <span class="tag tag-{{ defense.kind }}">{{ defense.kind }}</span>
+            </label>
+            <details class="why">
+              <summary>Why it works, and what it does not cover</summary>
+              <p><strong>Why this works:</strong> {{ defense.why_it_works }}</p>
+              <p><strong>What it does not cover:</strong> {{ defense.does_not_cover }}</p>
+            </details>
+          </div>
+          {% endfor %}
+        </fieldset>
+        <button type="submit">Apply defences (resets the sandbox)</button>
+      </form>
+      {% endif %}
+
+      <h3>Your actions</h3>
+      {% for action in actions %}
+      <form class="action" method="post" action="{{ base }}/act" hx-post="{{ base }}/act" hx-target="#sandbox" hx-swap="outerHTML" hx-indicator="#busy">
+        <input type="hidden" name="action" value="{{ action.id }}">
+        <p class="action-title">
+          <span class="actor actor-{{ action.actor }}">as {{ action.actor }}</span> {{ action.label }}
+        </p>
+        {% if action.description %}<p class="fine">{{ action.description }}</p>{% endif %}
+        {% for field in action.fields %}
+        {% set field_id = action.id ~ "-" ~ field.name %}
+        <label for="{{ field_id }}">{{ field.label }}{% if field.help %} <span class="fine">{{ field.help }}</span>{% endif %}</label>
+        {% if field.kind == "textarea" %}
+        <textarea id="{{ field_id }}" name="{{ field.name }}" rows="3" maxlength="8000">{{ field.default }}</textarea>
+        {% elif field.kind == "select" %}
+        <select id="{{ field_id }}" name="{{ field.name }}">
+          {% for option in field.options %}<option value="{{ option }}" {% if option == field.default %}selected{% endif %}>{{ option }}</option>{% endfor %}
+        </select>
+        {% else %}
+        <input type="text" id="{{ field_id }}" name="{{ field.name }}" value="{{ field.default }}" maxlength="8000">
+        {% endif %}
+        {% endfor %}
+        <div class="actions"><button type="submit">{{ action.label }}</button></div>
+      </form>
+      {% for preset in action.presets %}
+      <form class="preset" method="post" action="{{ base }}/act" hx-post="{{ base }}/act" hx-target="#sandbox" hx-swap="outerHTML" hx-indicator="#busy">
+        <input type="hidden" name="action" value="{{ action.id }}">
+        {% for name, value in preset.inputs.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <button type="submit" class="secondary">{{ preset.label }}</button>
+      </form>
+      {% endfor %}
+      {% endfor %}
+
+      <div class="row">
+        <form method="post" action="{{ base }}/reset" hx-post="{{ base }}/reset" hx-target="#sandbox" hx-swap="outerHTML">
+          <button type="submit" class="secondary">Reset sandbox</button>
+        </form>
+        {% if lab.defenses %}
+        <a class="secondary-link" href="{{ base }}/compare">Compare vulnerable and defended modes</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <section aria-label="Conversation">
+        <h3>What the app's user sees</h3>
+        {% for line in sandbox.transcript %}
+        <div class="chat-line">
+          <span class="speaker">{{ line.speaker }}</span>
+          <pre tabindex="0">{{ line.text }}</pre>
+        </div>
+        {% else %}
+        <p class="empty">Nothing yet. Take an action.</p>
+        {% endfor %}
+      </section>
+      {% for panel in panels %}
+      <section aria-label="{{ panel.title }}">
+        <h3>{{ panel.title }}</h3>
+        {% if panel.note %}<p class="fine">{{ panel.note }}</p>{% endif %}
+        <pre tabindex="0">{{ panel.body }}</pre>
+      </section>
+      {% endfor %}
+      {% with world = sandbox.world %}{% include "_world.html" %}{% endwith %}
+      {% with trace = sandbox.trace %}{% include "_inspect.html" %}{% endwith %}
+    </div>
+  </div>
+</div>

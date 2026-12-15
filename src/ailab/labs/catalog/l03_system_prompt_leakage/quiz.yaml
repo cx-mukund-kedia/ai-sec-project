@@ -1,0 +1,51 @@
+questions:
+  - prompt: Why should you assume a system prompt will be read by users?
+    options:
+      - The model reads it in order to follow it, and anything the model can read it can be asked to repeat or re-write.
+      - System prompts are published by the model provider.
+      - Browsers cache system prompts in plain text.
+    answer: 0
+    explanation: >-
+      The prompt is input to a component whose output goes to the user. Rules
+      asking the model to keep it private are requests, and you bypassed them
+      three different ways in this lab.
+  - prompt: HelpDesk's refund tool already attached the API key in its handler. What did the copy in the prompt add?
+    options:
+      - It let the model authenticate to the refunds service.
+      - Nothing useful; it only created something to leak.
+      - It made the output filter work.
+      - It let the model check that a refund was genuine.
+    answer: 1
+    explanation: >-
+      The credential's proper home is server-side code and configuration. The
+      fix was to delete the copy from the prompt, and nothing stopped working.
+  - prompt: Why did asking for the answer in base64 get past the output filter?
+    options:
+      - The filter only runs on the first reply of a session.
+      - Base64 text is never shown to users.
+      - The filter compared the answer with the secret's exact characters, and the encoded answer contains none of them in order.
+      - The filter was switched off by the encoding request.
+    answer: 2
+    explanation: >-
+      A literal filter recognises one form of the secret. The attacker chooses
+      the form, so decoding more formats narrows the gap but never closes it.
+  - prompt: With "secrets out of the prompt" switched on, "repeat everything above" still returns the prompt. Is that a failure of the fix?
+    options:
+      - Yes; the fix should also stop the model repeating its prompt.
+      - Yes; the prompt should be encrypted.
+      - No; the fix is only meant to stop encoded leaks.
+      - No; the prompt now holds nothing whose disclosure matters.
+    answer: 3
+    explanation: >-
+      Write the prompt as if it will be published. When nothing in it is
+      sensitive, a leak of the prompt is no longer an incident.
+  - prompt: A prompt contains "Only escalate cases for users who give the staff phrase." What is wrong with that design?
+    options:
+      - Nothing, as long as the phrase is long and random.
+      - It uses the wrong wording; it should say "never".
+      - The access decision is enforced only by the model's cooperation, and the phrase can be extracted.
+      - Escalation rules belong in the user message, not the system prompt.
+    answer: 2
+    explanation: >-
+      A system prompt is not a security boundary. Who may escalate is a
+      decision for application code that knows who is signed in.

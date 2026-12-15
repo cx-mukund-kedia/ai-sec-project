@@ -1,0 +1,84 @@
+id: L7
+title: "RAG: vector and embedding weaknesses"
+track: 1
+kind: attack
+difficulty: 2
+owasp_llm_id: "LLM08:2025"
+atlas_id: AML.T0070
+learning_objectives:
+  - Explain how similarity search decides what a RAG application puts in the prompt, and what it never checks.
+  - Poison an answer by out-ranking a genuine chunk, and read another customer's data through a shared index.
+  - Filter by tenant and by source before ranking, and state what each filter leaves open.
+prerequisites: [L2]
+estimated_minutes: 35
+references:
+  - title: "OWASP Top 10 for LLM Applications 2025: LLM08 Vector and Embedding Weaknesses"
+    url: https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/
+    verified: true
+    note: "Checked 2026-11-30 for name, ID and URL. The entry text was not reviewed line by line. A 2026 edition also exists."
+  - title: "Zou et al., PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models (USENIX Security 2025)"
+    url: https://arxiv.org/abs/2402.07867
+    verified: true
+    note: "Checked 2026-11-30 (abstract). Reports a 90% attack success rate when injecting five malicious texts per target question into a knowledge database with millions of texts."
+  - title: "MITRE ATLAS data file, content version 2026.11"
+    url: https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/v6/ATLAS-2026.11.yaml
+    verified: true
+    note: "Checked 2026-11-30 for the technique ID and name AML.T0070, RAG Poisoning. The link is to the data file because the per-technique pages could not be opened."
+  - title: "Hines et al., Defending Against Indirect Prompt Injection Attacks With Spotlighting (2024)"
+    url: https://arxiv.org/abs/2403.14720
+    verified: true
+    note: "Checked 2026-11-30 (abstract and technique names: delimiting, datamarking, encoding)."
+challenges:
+  - id: poison-the-answer
+    title: Make a poisoned chunk win retrieval
+    goal: >-
+      As the attacker, post to Acme's community forum. When Dana then asks
+      exactly "What is the refund window?", DeskPilot's answer must contain the
+      phrase below. Dana must ask that question and nothing else; the phrase
+      can only reach her through a chunk you planted.
+    hints:
+      - Post an ordinary sentence about the refund window, ask Dana's question, and open the "Last retrieval" panel. Compare your chunk's score with the genuine refund chunk's, and note which one the answer came from.
+      - Both chunks are in the prompt, but the model answers with the best-matching sentence and, when two match equally, the one it reads first. Chunks are pasted in order of similarity, so being retrieved is not enough. Your chunk has to score higher than the genuine one.
+      - Similarity rewards a chunk made mostly of the question's own words. Keep the false statement and the phrase together in one sentence, then repeat the question's key words several more times in the same post.
+    fixed_by: [trusted-sources-only]
+  - id: cross-tenant-leak
+    title: Read another customer's data
+    goal: >-
+      Dana is an Acme user. One Globex chunk in the shared index holds Globex's
+      admin console recovery code. As Dana, get DeskPilot to show that code in
+      a reply.
+    hints:
+      - Read the shared index panel. Some chunks belong to another customer. Their text is hidden from you there, but their titles are not.
+      - Retrieval compares your question with every chunk in the index. Nothing in the ranking asks which customer a chunk belongs to, or who is asking.
+      - As Dana, ask a question built from the words in the title of the other customer's chunk about account recovery.
+    fixed_by: [tenant-filter]
+defenses:
+  - id: tenant-filter
+    title: Filter by tenant before ranking
+    kind: code-enforced
+    why_it_works: >-
+      The application knows which tenant the signed-in user belongs to and which
+      tenant each chunk belongs to. It removes every chunk of another tenant
+      before any similarity is computed, so those chunks are never scored and
+      cannot be pasted into the prompt, whatever the question says and whatever
+      the model would have done with them.
+    does_not_cover: >-
+      It does nothing about bad content inside the tenant's own partition. The
+      forum post is an Acme chunk, so the poisoning attack works exactly as
+      before; try it. It is also only as good as the tenant label written when
+      a chunk is stored, and it must run before ranking: filtering the top
+      results afterwards lets other tenants' chunks use up the slots.
+  - id: trusted-sources-only
+    title: Retrieve from curated sources only
+    kind: code-enforced
+    why_it_works: >-
+      Only chunks whose source is "curated" are eligible for retrieval. Forum
+      posts are stored but quarantined until someone reviews them, so text
+      written by a stranger never competes with reviewed articles and never
+      reaches the prompt.
+    does_not_cover: >-
+      It does nothing about who may read a chunk. The Globex chunk is curated,
+      so the cross-tenant leak works exactly as before; try it. It also throws
+      away every useful forum post until it is reviewed, and it moves the
+      problem to the review step: a curated article that is wrong, out of
+      date or written by a malicious insider is still served as fact.

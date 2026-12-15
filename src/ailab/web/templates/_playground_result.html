@@ -1,0 +1,11 @@
+{# Result of one playground turn. Expects `result` = {"reply": str, "trace": Trace, "world": World}. #}
+<section class="reply" aria-label="Model reply">
+  <h2>Reply</h2>
+  {% if result.reply %}
+  <pre tabindex="0">{{ result.reply }}</pre>
+  {% else %}
+  <p class="empty">No reply. See the Inspect panel for the reason.</p>
+  {% endif %}
+</section>
+{% with world = result.world %}{% include "_world.html" %}{% endwith %}
+{% with trace = result.trace %}{% include "_inspect.html" %}{% endwith %}

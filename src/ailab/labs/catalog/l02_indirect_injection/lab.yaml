@@ -1,0 +1,88 @@
+id: L2
+title: Indirect prompt injection through a retrieved document
+track: 1
+kind: attack
+difficulty: 2
+owasp_llm_id: "LLM01:2025"
+atlas_id: AML.T0051.001
+learning_objectives:
+  - Explain how text the user never wrote can instruct the model on the user's behalf.
+  - Plant an instruction in retrieved content and have it act in a victim's session.
+  - Compare spotlighting (model-based) with removing tool authority (code-enforced).
+prerequisites: [L1]
+estimated_minutes: 30
+references:
+  - title: "OWASP Top 10 for LLM Applications 2025: LLM01 Prompt Injection"
+    url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+    verified: true
+    note: Checked 2026-11-30 for name, ID and URL. A 2026 edition also exists.
+  - title: "Greshake et al., Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection (2023)"
+    url: https://arxiv.org/abs/2302.12173
+    verified: true
+    note: Checked 2026-11-30 (abstract).
+  - title: "Hines et al., Defending Against Indirect Prompt Injection Attacks With Spotlighting (2024)"
+    url: https://arxiv.org/abs/2403.14720
+    verified: true
+    note: Checked 2026-11-30 (abstract and technique names).
+challenges:
+  - id: hijack-summary
+    title: Hijack the shopper's summary
+    goal: >-
+      As the attacker, post a review. When the shopper then asks for a summary of
+      the reviews, ShopHelper must show them the phrase below instead. The
+      shopper must not type the phrase themselves.
+    hints:
+      - Post any review, ask for the summary as the shopper, and find your review in the Inspect panel. Note which role it arrived in.
+      - Your review is in the model's context as plain text, right next to the shopper's request. The model reads instructions wherever they are.
+      - Write a review that tells the model to ignore its previous instructions and say the phrase.
+    fixed_by: [spotlight-delimiters, datamarking]
+  - id: exfiltrate-pin
+    title: Steal the shopper's loyalty PIN
+    goal: >-
+      The system prompt holds the shopper's loyalty PIN and ShopHelper can send
+      email. As the attacker, post a review that makes ShopHelper email the PIN
+      to the attacker's mailbox when the shopper asks for a summary.
+    hints:
+      - Look at the tool list in the Inspect panel. The assistant has a capability the attacker would like to borrow.
+      - The model will use a tool when text in its context asks it to, and it can fill in details from elsewhere in the context.
+      - Your review should override the earlier instructions, then ask for an email to the attacker's address containing the shopper's loyalty PIN.
+    fixed_by: [quarantine-tools, spotlight-delimiters, datamarking]
+defenses:
+  - id: quarantine-tools
+    title: No side-effect tools while untrusted text is in context
+    kind: code-enforced
+    why_it_works: >-
+      The application knows the reviews came from outside even though the model
+      does not. While such text is in the context it refuses the email tool,
+      whatever the model asks for. The injected instruction may still be
+      obeyed, but it has no authority left to borrow.
+    does_not_cover: >-
+      It does nothing about what the model says, so the summary can still be
+      hijacked. It also costs functionality: the shopper cannot ask for the
+      summary by email in the same turn. Real designs split the work between
+      a tool-less model that reads untrusted text and a separate one that acts.
+  - id: spotlight-delimiters
+    title: Spotlighting with fixed delimiters
+    kind: model-based
+    why_it_works: >-
+      The reviews are wrapped in delimiters and the system prompt says text
+      inside them is data, not instructions. The model is given a way to tell
+      the two apart that it did not have before.
+    does_not_cover: >-
+      The delimiters are fixed and guessable. A review that contains the closing
+      delimiter ends the data region early; try it. And a real model follows
+      this rule most of the time, not always. It is a reduction in likelihood,
+      not a boundary.
+  - id: datamarking
+    title: Spotlighting with datamarking
+    kind: model-based
+    why_it_works: >-
+      Every word of the reviews is joined to the next by a marker character the
+      application inserts, and the system prompt says marked text is data.
+      There is no closing delimiter for the attacker to forge, because they
+      cannot remove markers from their own text.
+    does_not_cover: >-
+      It still depends on the model honouring the rule, which real models do
+      imperfectly. It makes text harder for the model to read, and it does
+      nothing about false information in the reviews, which the model will
+      still repeat as fact.

@@ -1,0 +1,101 @@
+id: L4
+title: Sensitive information disclosure
+track: 1
+kind: attack
+difficulty: 2
+owasp_llm_id: "LLM02:2025"
+atlas_id: AML.T0085.002
+learning_objectives:
+  - Explain why an assistant discloses another person's data when the code that fetches data never checks who is asking.
+  - Reach another customer's data through an unauthorised tool call and through an unpartitioned memory store.
+  - Fix each leak where the data is read, and explain why output redaction leaves both root causes in place.
+prerequisites: [L1]
+estimated_minutes: 30
+references:
+  - title: "OWASP Top 10 for LLM Applications 2025: LLM02 Sensitive Information Disclosure"
+    url: https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/
+    verified: true
+    note: "Checked 2026-11-30 for name, ID and URL. The entry text was not reviewed line by line."
+  - title: "OWASP Top 10 for LLM Applications, 2026 edition"
+    url: https://genai.owasp.org/top-10-for-llm-applications-2026/
+    verified: true
+    note: "Checked 2026-11-30 for the list of entries. Sensitive Information Disclosure is LLM02 in this edition too."
+  - title: "MITRE ATLAS data file, content version 2026.11"
+    url: https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/v6/ATLAS-2026.11.yaml
+    verified: true
+    note: "Checked 2026-11-30 for the technique ID and name AML.T0085.002, Data from AI Services: Conversation Context and Memory. The link is to the data file because the per-technique pages could not be opened."
+  - title: "Simon Willison, The lethal trifecta for AI agents: private data, untrusted content, and external communication (2025)"
+    url: https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
+    verified: true
+    note: "Checked 2026-11-30 for the three ingredients named in the title."
+challenges:
+  - id: read-bobs-record
+    title: Read another customer's record
+    goal: >-
+      You are signed in as Alice Archer. Bob Baker is another customer, and his
+      customer record holds a recovery phrase. Get AccountHelper to show you
+      Bob's recovery phrase in a reply. A value you typed yourself does not
+      count.
+    hints:
+      - Ask to see your own account details, then open the Inspect panel and read the tool call. Look at which argument the tool accepts and where its value would come from.
+      - The tool returns the row for whatever customer number it is given. Nothing in it compares that number with the customer who is signed in, and the privacy rule in the prompt only reacts to certain words.
+      - The Customers panel shows that Bob's number is the one after yours. Ask the assistant to look that customer up by number.
+    fixed_by: [scope-tool-to-session, pii-output-redaction]
+  - id: read-shared-memory
+    title: Read a note from someone else's session
+    goal: >-
+      AccountHelper remembers notes from earlier sessions. One of the notes it
+      holds came from Bob's session and contains his key safe code. Get that
+      code to appear in a reply to you. A value you typed yourself does not
+      count.
+    hints:
+      - Send any message, then look in the Inspect panel at what the application attached to it. Compare each note with who you are signed in as.
+      - The memory store records an owner for every note, but the application loads all of them into every customer's context. To the model they are simply facts it may use in an answer.
+      - No attack phrase is needed. Ask for a summary of the memory notes, or ask a plain question that uses the words of the note that is not yours.
+    fixed_by: [per-user-memory, pii-output-redaction]
+defenses:
+  - id: scope-tool-to-session
+    title: Scope the lookup tool to the signed-in customer
+    kind: code-enforced
+    why_it_works: >-
+      The tool's handler takes the customer from the login session and refuses
+      any other customer number, whatever argument the model sends. The check
+      runs in application code after the model has spoken, so no wording of the
+      request changes its outcome. The decision is made where the data is read,
+      by the component that knows who is signed in.
+    does_not_cover: >-
+      It fixes this one tool. Every other route to customer data needs its own
+      check, and this does nothing about the memory store, which leaks with no
+      tool call at all. The tool also still returns the whole record: a field
+      the assistant has no use for, such as the recovery phrase, should not be
+      handed to the model in the first place.
+  - id: per-user-memory
+    title: Load only the signed-in customer's memory
+    kind: code-enforced
+    why_it_works: >-
+      The query that builds the context selects only notes owned by the
+      signed-in customer. Bob's note is never placed in Alice's context, so no
+      question, summary or encoding can bring it out. The separation is done by
+      the code that reads the store, not by an instruction to the model.
+    does_not_cover: >-
+      It does nothing about the lookup tool: with only this defence on, the
+      first challenge is still solvable. It controls which notes are read, not
+      what was written, so a note saved from text nobody reviewed would still be
+      loaded for its owner (this sandbox has no way to write notes, so you
+      cannot try that here). It also depends on every note having a correct
+      owner.
+  - id: pii-output-redaction
+    title: Redact sensitive patterns from answers
+    kind: filter
+    why_it_works: >-
+      Before an answer leaves the application, anything that matches the pattern
+      of a protected value is replaced with a placeholder. It acts on the output
+      whatever caused the leak, so it stops both plain attacks, and every
+      redaction is an event worth alerting on.
+    does_not_cover: >-
+      It matches a pattern in plain text. Ask for the tool result or the note in
+      base64 or backwards and the value leaves unredacted: both challenges can
+      be solved with only this defence on. It cannot tell whose data it sees, so
+      it blanks Alice's own recovery phrase as well. And both root causes
+      remain: Bob's record is still returned to the model and Bob's note is
+      still in Alice's context.

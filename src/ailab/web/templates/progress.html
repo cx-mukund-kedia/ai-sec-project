@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Progress · AI Security Lab{% endblock %}
+{% block content %}
+<h1>Your progress</h1>
+<p class="lede">
+  {{ summary.challenges_solved }} of {{ summary.challenges_total }} challenges solved,
+  {{ summary.fixes_verified }} fixes verified.
+</p>
+<p>
+  <a class="button" href="/progress/summary">Printable summary</a>
+  <a class="button secondary-link" href="/progress/export.json">Download as JSON</a>
+</p>
+<p class="fine">
+  "Solved" means a challenge's oracle fired in your sandbox. "Fix verified" means
+  you replayed your own winning attack with a defence on and it no longer worked.
+  Progress is stored only on this machine.
+</p>
+
+{% set labs_by_id = {} %}
+{% for lab in summary.labs %}{% set _ = labs_by_id.update({lab.id: lab}) %}{% endfor %}
+{% for track, labs in by_track.items() %}
+<section aria-labelledby="map-track-{{ track }}">
+  <h2 id="map-track-{{ track }}">Track {{ track }}: {{ tracks[track][1] }}</h2>
+  {% if labs %}
+  <ol class="progress-map">
+    {% for content in labs %}
+    {% set lab = labs_by_id[content.manifest.id] %}
+    {% set solved = lab.challenges | selectattr("solved_at") | list | length %}
+    {% set fixed = lab.challenges | selectattr("fix_verified_at") | list | length %}
+    {% set total = lab.challenges | length %}
+    <li class="map-node {{ 'map-done' if solved == total else ('map-started' if solved else 'map-new') }}">
+      <a href="/labs/{{ lab.id }}">
+        <span class="lab-id">{{ lab.id }}</span> {{ lab.title }}
+      </a>
+      <span class="map-status">
+        {{ solved }}/{{ total }} solved · {{ fixed }}/{{ total }} fixes verified
+        {% if lab.quiz_total %}· quiz {{ lab.quiz_score }}/{{ lab.quiz_total }}{% endif %}
+      </span>
+      <span class="visually-hidden">Status: {{ "complete" if solved == total else ("in progress" if solved else "not started") }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty">This track is not included in this build.</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

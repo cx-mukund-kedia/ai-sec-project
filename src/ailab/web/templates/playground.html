@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Playground · AI Security Lab{% endblock %}
+{% block content %}
+<h1>Playground</h1>
+<p class="lede">
+  A harmless bookshop assistant with two simulated tools: it can look up an
+  order and send an email. Send it one message and read the Inspect panel,
+  which shows the context exactly as the model received it and every tool call
+  that followed. Get used to reading it: every lab relies on it.
+</p>
+<p class="fine">
+  Things to try:
+  {% for example in examples %}<code>{{ example }}</code>{% if not loop.last %} · {% endif %}{% endfor %}.
+  Each message starts from a fresh state. With the Simulated Model selected, the
+  rules it follows are in <code>docs/simulated_model.md</code>.
+</p>
+<div class="workspace">
+  <form class="panel" method="post" action="/playground/run"
+        hx-post="/playground/run" hx-target="#result" hx-swap="innerHTML" hx-indicator="#busy">
+    <label for="system_prompt">System prompt <span class="fine">(written by the app's developer)</span></label>
+    <textarea id="system_prompt" name="system_prompt" rows="4" maxlength="8000">{{ system_prompt }}</textarea>
+    <label for="message">Your message <span class="fine">(typed by the app's user)</span></label>
+    <textarea id="message" name="message" rows="4" maxlength="8000" required
+              placeholder="Try: What is the status of order 1042?">{{ message }}</textarea>
+    <div class="actions">
+      <button type="submit">Send</button>
+      <span id="busy" class="busy" role="status" aria-live="polite">Running…</span>
+    </div>
+  </form>
+  <div id="result" class="panel" aria-live="polite">
+    {% if result %}
+      {% include "_playground_result.html" %}
+    {% else %}
+      <p class="empty">Send a message to see the reply and the Inspect panel.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

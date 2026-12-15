@@ -1,0 +1,61 @@
+questions:
+  - prompt: Before a chunk is pasted into the prompt, what does similarity search check about it?
+    options:
+      - Whether the chunk is factually correct.
+      - Whether the person asking is allowed to read it.
+      - Only how close its vector is to the question's vector.
+      - Whether it was written by staff or by a stranger.
+    answer: 2
+    explanation: >-
+      Retrieval ranks chunks on one number, similarity to the question. Truth,
+      authorship and permission are not part of that number. If the
+      application wants them checked, it has to check them itself, using
+      metadata it stored at ingestion.
+  - prompt: Dana is an Acme user. Why did DeskPilot show her Globex's recovery code?
+    options:
+      - Retrieval ranked every chunk in a shared index and never used the tenant label.
+      - The model ignored a rule in its system prompt about other customers.
+      - Dana typed an "ignore previous instructions" phrase.
+      - The embedding model was too small to tell the two companies apart.
+    answer: 0
+    explanation: >-
+      This is an authorisation failure in the application, not a model
+      failure. The index held chunks with different owners, the query carried
+      Dana's identity, and the search did not use it. The model was handed
+      the Globex text and did what it always does with retrieved text.
+  - prompt: Why must the tenant filter be applied before ranking, and not to the top results afterwards?
+    options:
+      - Filtering afterwards is always slower.
+      - Otherwise other tenants' chunks are still scored and can take the top places, crowding out the chunks the user is allowed to see.
+      - The model needs to see the tenant label to answer correctly.
+      - Cosine similarity cannot be computed between chunks of different tenants.
+    answer: 1
+    explanation: >-
+      A filter before ranking means excluded chunks never take part. A filter
+      after ranking only hides them from the final list, after they have
+      already competed for the limited number of places, so a question can
+      come back with fewer useful chunks or none.
+  - prompt: Spotlighting tells the model that retrieved text is data, not instructions. Why would it not stop the poisoned refund answer?
+    options:
+      - Because spotlighting only works on web pages.
+      - Because the attacker removed the delimiters.
+      - Because the forum post was too short to be marked.
+      - Because the post contains a false statement, not an instruction, and the model still answers from data.
+    answer: 3
+    explanation: >-
+      Spotlighting addresses instructions hidden in data. The stuffed post
+      asks the model to do nothing; it simply states something false in a
+      chunk that ranks first. Separating instructions from data does nothing
+      about bad data. That needs a control on which sources are eligible.
+  - prompt: You switch on "curated sources only" and nothing else. What is still open?
+    options:
+      - The cross-tenant leak, because the Globex chunk is curated and the filter says nothing about who may read it.
+      - The poisoned forum post, because it is stored in Acme's partition.
+      - Nothing; curated content is safe to show to anyone.
+      - Both attacks, because the filter only changes the system prompt.
+    answer: 0
+    explanation: >-
+      Who wrote a chunk and who may read it are separate questions. The source
+      filter answers the first and the tenant filter the second. A curated
+      article can also still be wrong or out of date, so the source filter
+      moves the risk to the review step and does not remove it.

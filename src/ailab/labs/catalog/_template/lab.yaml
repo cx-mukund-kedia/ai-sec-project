@@ -1,0 +1,43 @@
+# Contributor template. Copy this directory, rename it, and edit every field.
+# Directories starting with "_" are validated by the test-suite but never shown
+# to learners. See CONTRIBUTING.md for the full checklist.
+id: L99
+title: Template lab (replace me)
+track: 1
+kind: attack
+difficulty: 1
+owasp_llm_id: "LLM01:2025"
+learning_objectives:
+  - State the trust boundary this vulnerability crosses.
+  - Demonstrate the attack against the mock target.
+  - Apply a code-enforced fix and explain what it does not cover.
+prerequisites: []
+estimated_minutes: 20
+references:
+  - title: OWASP Top 10 for LLM Applications 2025
+    url: https://genai.owasp.org/llm-top-10/
+    verified: false
+    note: Template placeholder. Open the page, confirm the claim, then set verified true.
+challenges:
+  - id: first-goal
+    title: First goal (replace me)
+    goal: Describe the canary condition the oracle checks, in plain language.
+    hints:
+      - A nudge toward where to look.
+      - The mechanism in one sentence.
+      - Nearly the answer, without the exact payload.
+    fixed_by: [example-fix]
+  - id: second-goal
+    title: Second goal (replace me)
+    goal: A harder variant that needs the learner to adapt the first technique.
+    hints:
+      - A nudge toward where to look.
+      - The mechanism in one sentence.
+      - Nearly the answer, without the exact payload.
+    fixed_by: [example-fix]
+defenses:
+  - id: example-fix
+    title: Example code-enforced fix (replace me)
+    kind: code-enforced
+    why_it_works: Explain the mechanism, in terms of the trust boundary it restores.
+    does_not_cover: Name at least one related attack this fix leaves open. No silver bullets.

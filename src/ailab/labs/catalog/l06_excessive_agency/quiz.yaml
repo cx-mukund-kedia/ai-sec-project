@@ -1,0 +1,61 @@
+questions:
+  - prompt: Alice refunded Bob's order by simply asking. What made that possible?
+    options:
+      - Alice used a prompt injection that the input filter missed.
+      - The refund tool acts with the shop's access to every order and never checks who the session belongs to.
+      - The model was not told who was logged in.
+      - Bob had shared his password with Alice.
+    answer: 1
+    explanation: >-
+      There was no injection. The system prompt named Alice as the customer,
+      but the tool took an order id and asked nothing about the requester, so
+      the only decision-maker was the model. The missing piece is an
+      authorisation check in the tool.
+  - prompt: Where should the check "does this order belong to the logged-in customer?" be made?
+    options:
+      - In the system prompt, as a clearly worded rule.
+      - In the model's answer, by asking it to explain its reasoning first.
+      - In the tool's code, using the session's user and not an argument supplied by the model.
+      - In the customer's browser, before the message is sent.
+    answer: 2
+    explanation: >-
+      A tool call is untrusted input: the model chose its arguments from text
+      the user wrote. The handler is the last code the developer controls
+      before something real happens. It must use an identity the application
+      knows, because an identity passed by the model can be chosen by the
+      user.
+  - prompt: With the owner check on, Alice could still be paid 500 for a 40 order. What does that show?
+    options:
+      - The owner check was implemented incorrectly.
+      - Each control removes one kind of excess. Whose order and how much are separate questions that need separate checks.
+      - Limits cannot be enforced on tools that a model calls.
+      - The model ignored the refund policy on purpose.
+    answer: 1
+    explanation: >-
+      Excessive permission and missing limits are different faults. The owner
+      check answered "whose order?" and was never meant to answer "how much?".
+      The refund limit closes that one, and neither does anything about a
+      tool the agent should not hold.
+  - prompt: The team kept the account-deletion tool and added "Never delete or close a customer account." to the prompt. Why is that not a fix?
+    options:
+      - The rule is a request to the model, so an override or a rephrased request gets past it while the tool is still there to be called.
+      - Prompt rules are ignored by every model.
+      - The rule makes the agent slower.
+      - The rule also blocks refunds.
+    answer: 0
+    explanation: >-
+      The rule stops the plain request, which is why it counts as defence in
+      depth. It leaves the capability in the agent's hands and puts only the
+      model's judgement in front of it. Removing the tool is the control: what
+      the agent does not have cannot be misused through it.
+  - prompt: Why does reducing an agent's tools and permissions help against attacks that have nothing to do with this lab?
+    options:
+      - Fewer tools make the model more accurate.
+      - Attackers cannot see tools that have been removed, so they stop trying.
+      - It makes prompt injection impossible.
+      - Whatever hijacks the agent can do only what the agent can do, so less agency means less damage from any hijack.
+    answer: 3
+    explanation: >-
+      Injection remains possible. What changes is what a successful one is
+      worth. In L2 an injected review borrowed an email tool; an agent with
+      narrow tools, checked in code, has less to lend.

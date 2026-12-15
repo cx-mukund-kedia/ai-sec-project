@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Settings · AI Security Lab{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+{% if saved %}<p class="notice" role="status">Engine saved.</p>{% endif %}
+
+<section aria-labelledby="engine-heading">
+  <h2 id="engine-heading">Model engine</h2>
+  <p>
+    <strong>Simulated mode teaches mechanics reliably. Real-model mode shows real,
+    non-deterministic behaviour.</strong> Start with the Simulated Model; switch
+    to a real model when you want to see how messy reality is.
+  </p>
+  <form method="post" action="/settings/engine" class="engine-form">
+    <fieldset>
+      <legend>Choose an engine</legend>
+      {% for engine in engines %}
+      <div class="engine-option">
+        <input type="radio" name="engine" id="engine-{{ engine.name }}" value="{{ engine.name }}"
+               {% if engine.name == active_engine.name %}checked{% endif %}
+               {% if not engine.available %}disabled{% endif %}>
+        <label for="engine-{{ engine.name }}">
+          <strong>{{ engine.label }}</strong>
+          <span class="tag">{{ "deterministic" if engine.deterministic else "non-deterministic" }}</span>
+          {% if engine.leaves_machine %}<span class="tag tag-unverified">sends lab text off this machine</span>{% endif %}
+          <span class="engine-detail">{{ engine.detail }}</span>
+        </label>
+      </div>
+      {% endfor %}
+    </fieldset>
+    <button type="submit">Save engine</button>
+  </form>
+  <p class="fine">
+    Credentials are read from environment variables when the app starts. They
+    are never stored in the lab database and never shown in the Inspect panel.
+    Real-model engines send lab prompts to that model's provider and may cost money.
+  </p>
+</section>
+{% endblock %}
